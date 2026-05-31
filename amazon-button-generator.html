@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon Button Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0d;
+    --surface: #1a1a17;
+    --surface2: #222220;
+    --border: #2e2e2a;
+    --accent: #e8c547;
+    --accent-dim: rgba(232,197,71,0.12);
+    --text: #f0ede4;
+    --muted: #888880;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --success: #4caf82;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-family: var(--mono);
+  }
+
+  .card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .url-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .url-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .url-input::placeholder { color: var(--muted); }
+  .url-input:focus { border-color: var(--accent); }
+
+  .btn-gen {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.4rem;
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-gen:hover { opacity: 0.88; }
+  .btn-gen:active { transform: scale(0.97); }
+
+  .regions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-top: 0.25rem;
+  }
+
+  .region-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 0.9rem;
+    transition: border-color 0.2s;
+  }
+  .region-row.active { border-color: var(--accent); }
+
+  .flag {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .region-info { flex: 1; min-width: 0; }
+  .region-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .region-url {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .region-url.filled { color: var(--success); }
+
+  .toggle {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+    background: transparent;
+  }
+  .toggle.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .toggle.on::after {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 9px;
+    border: 2px solid #000;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+  }
+
+  .code-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    min-height: 80px;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre;
+    line-height: 1.6;
+    margin-top: 0.25rem;
+    user-select: all;
+  }
+  .code-block.has-code { color: #a8d8a0; }
+
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1rem;
+    gap: 10px;
+  }
+
+  .hint {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .btn-copy {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 1.1rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-copy.copied { border-color: var(--success); color: var(--success); }
+
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: #e05c5c;
+    margin-top: 0.5rem;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Amazon Button Generator</h1>
+  <p>paste one URL → get all regions</p>
+</header>
+
+<div class="card">
+  <div class="section-label">Amazon product URL</div>
+  <div class="url-row">
+    <input class="url-input" id="urlInput" type="url"
+      placeholder="https://www.amazon.com/dp/B0G4XDF36V"
+      oninput="onUrlInput(this.value)" />
+    <button class="btn-gen" onclick="generate()">Generate</button>
+  </div>
+  <div class="error-msg" id="errMsg">Please enter a valid Amazon product URL.</div>
+</div>
+
+<div class="card">
+  <div class="section-label">Regions</div>
+  <div class="regions-grid" id="regionsGrid"></div>
+</div>
+
+<div class="card">
+  <div class="section-label">Output code</div>
+  <div class="code-block" id="codeOut">// Paste a URL above and click Generate</div>
+  <div class="bottom-row">
+    <span class="hint" id="hintText"></span>
+    <button class="btn-copy" id="copyBtn" onclick="copyCode()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Copy code
+    </button>
+  </div>
+</div>
+
+<script>
+const REGIONS = [
+  { id:'us',  flag:'🇺🇸', name:'United States', host:'www.amazon.com' },
+  { id:'uk',  flag:'🇬🇧', name:'United Kingdom', host:'www.amazon.co.uk' },
+  { id:'ca',  flag:'🇨🇦', name:'Canada',         host:'www.amazon.ca' },
+  { id:'au',  flag:'🇦🇺', name:'Australia',      host:'www.amazon.com.au' },
+  { id:'de',  flag:'🇩🇪', name:'Germany',        host:'www.amazon.de' },
+  { id:'fr',  flag:'🇫🇷', name:'France',         host:'www.amazon.fr' },
+  { id:'es',  flag:'🇪🇸', name:'Spain',          host:'www.amazon.es' },
+  { id:'it',  flag:'🇮🇹', name:'Italy',          host:'www.amazon.it' },
+  { id:'jp',  flag:'🇯🇵', name:'Japan',          host:'www.amazon.co.jp' },
+  { id:'in',  flag:'🇮🇳', name:'India',          host:'www.amazon.in' },
+  { id:'mx',  flag:'🇲🇽', name:'Mexico',         host:'www.amazon.com.mx' },
+  { id:'br',  flag:'🇧🇷', name:'Brazil',         host:'www.amazon.com.br' },
+];
+
+let enabled = new Set(REGIONS.map(r => r.id));
+let generatedUrls = {};
+
+function extractPath(url) {
+  try {
+    const u = new URL(url);
+    return u.pathname + u.search;
+  } catch { return null; }
+}
+
+function isAmazonUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.hostname.includes('amazon.');
+  } catch { return false; }
+}
+
+function buildUrl(host, path) {
+  return 'https://' + host + path;
+}
+
+function extractAsin(url) {
+  const m = url.match(/\/dp\/([A-Z0-9]{10})/i);
+  return m ? m[1] : 'amzDrop';
+}
+
+function onUrlInput(val) {
+  document.getElementById('errMsg').classList.remove('show');
+  if (val && isAmazonUrl(val)) generate(true);
+}
+
+function generate(silent) {
+  const raw = document.getElementById('urlInput').value.trim();
+  if (!raw || !isAmazonUrl(raw)) {
+    if (!silent) document.getElementById('errMsg').classList.add('show');
+    return;
+  }
+  const path = extractPath(raw);
+  generatedUrls = {};
+  REGIONS.forEach(r => { generatedUrls[r.id] = buildUrl(r.host, path); });
+  renderRegions();
+  renderCode();
+}
+
+function renderRegions() {
+  const grid = document.getElementById('regionsGrid');
+  grid.innerHTML = '';
+  REGIONS.forEach(r => {
+    const url = generatedUrls[r.id] || '';
+    const on = enabled.has(r.id);
+    const div = document.createElement('div');
+    div.className = 'region-row' + (on && url ? ' active' : '');
+    div.innerHTML = `
+      <span class="flag">${r.flag}</span>
+      <div class="region-info">
+        <div class="region-name">${r.name}</div>
+        <div class="region-url ${url ? 'filled' : ''}">${url || 'no URL yet'}</div>
+      </div>
+      <div class="toggle ${on ? 'on' : ''}" onclick="toggleRegion('${r.id}')"></div>`;
+    grid.appendChild(div);
+  });
+}
+
+function toggleRegion(id) {
+  if (enabled.has(id)) enabled.delete(id);
+  else enabled.add(id);
+  renderRegions();
+  if (Object.keys(generatedUrls).length) renderCode();
+}
+
+function renderCode() {
+  const active = REGIONS.filter(r => enabled.has(r.id) && generatedUrls[r.id]);
+  if (!active.length) {
+    document.getElementById('codeOut').textContent = '// No regions selected';
+    document.getElementById('codeOut').classList.remove('has-code');
+    document.getElementById('hintText').textContent = '';
+    return;
+  }
+
+  const items = active.map(r =>
+    `  <a class="amz-item" href="${generatedUrls[r.id]}" target="_blank" rel="noopener noreferrer">${r.flag} ${r.name}</a>`
+  ).join('\n');
+
+  const asin = extractAsin(document.getElementById('urlInput').value.trim());
+  const dropId = 'amzDrop_' + asin;
+  const menuId = 'amzMenu_' + asin;
+
+  const code = `<style>
+#${dropId}{position:relative;display:block;width:100%}
+#${dropId} .amz-btn-${asin}{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;width:100%;background:#4900b0;border:1px solid #3a008a;border-radius:8px;font-size:15px;font-weight:500;color:#fff;cursor:pointer;transition:background .18s,border-color .18s}
+#${dropId} .amz-btn-${asin}:hover{background:#3a008a;border-color:#3a008a}
+#${menuId}{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;width:100%;background:#fff;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;z-index:100}
+#${menuId}.open{display:block}
+#${menuId} .amz-item-${asin}{display:block;padding:10px 16px;font-size:14px;font-weight:500;color:#111;text-decoration:none;border-bottom:1px solid #f0f0f0}
+#${menuId} .amz-item-${asin}:last-child{border-bottom:none}
+#${menuId} .amz-item-${asin}:hover{background:#fafafa}
+</style>
+<div id="${dropId}">
+  <button class="amz-btn-${asin}" onclick="document.getElementById('${menuId}').classList.toggle('open')">
+    Buy on Amazon \u25be
+  </button>
+  <div id="${menuId}">
+${items.replace(/class="amz-item"/g, `class="amz-item-${asin}"`)}
+  </div>
+</div>
+<script>
+document.addEventListener('click',function(e){
+  var d=document.getElementById('${dropId}');
+  if(!d.contains(e.target))
+    document.getElementById('${menuId}').classList.remove('open');
+});
+<\/script>`;
+
+  const el = document.getElementById('codeOut');
+  el.textContent = code;
+  el.classList.add('has-code');
+  document.getElementById('hintText').textContent = active.length + ' region' + (active.length > 1 ? 's' : '') + ' included';
+}
+
+function copyCode() {
+  const text = document.getElementById('codeOut').textContent;
+  if (!text || text.startsWith('//')) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 18 4 13"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy code`;
+    }, 2000);
+  });
+}
+
+renderRegions();
+</script>
+</body>
+</html>
